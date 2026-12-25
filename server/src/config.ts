@@ -9,35 +9,59 @@ function hasData(dir: string): boolean {
   }
 }
 
+function up(base: string, levels: number): string {
+  let p = base;
+  for (let i = 0; i < levels; i += 1) p = path.resolve(p, '..');
+  return p;
+}
+
 /**
  * 数据目录解析：
  * - 显式 DATA_DIR 优先；
  * - 本地 / PM2：默认 <server>/../data；
- * - EdgeOne Cloud Functions：data/** 经 includeFiles 复制进函数产物，
- *   不同构建器版本的相对层级可能不同，因此在常见位置探测含 persona.json 的目录。
+ * - EdgeOne Cloud Functions：data/** 经 includeFiles 复制为函数产物下的
+ *   included_files/data，不同构建器版本的代码目录层级 / cwd 可能不同，
+ *   因此在 cwd、__dirname 及其上溯目录的 data 与 included_files/data 中探测。
  */
-function resolveDataDir(): string {
-  const explicit = process.env.DATA_DIR
-    ? path.resolve(process.cwd(), process.env.DATA_DIR)
-    : null;
-  const here = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
-  const candidates = [
-    explicit,
-    path.resolve(process.cwd(), 'data'),
-    path.resolve(process.cwd(), '../data'),
-    path.resolve(here, 'data'),
-    path.resolve(here, '../data'),
-    path.resolve(here, '../../data'),
-    path.resolve(here, '../../../data'),
-    path.resolve(here, '../../../../data'),
-  ].filter((d): d is string => Boolean(d));
+function resolveDataDir(): { dataDir: string; cwd: string; here: string; candidates: string[] } {
+  const cwd = process.cwd();
+  const here = typeof __dirname !== 'undefined' ? __dirname : cwd;
+  const explicit = process.env.DATA_DIR ? path.resolve(cwd, process.env.DATA_DIR) : null;
+
+  const candidates: string[] = [];
+  const push = (d: string | null) => {
+    if (d && !candidates.includes(d)) candidates.push(d);
+  };
+
+  push(explicit);
+  for (let n = 0; n <= 5; n += 1) {
+    const c = up(cwd, n);
+    const h = up(here, n);
+    push(path.join(c, 'data'));
+    push(path.join(c, 'included_files', 'data'));
+    push(path.join(h, 'data'));
+    push(path.join(h, 'included_files', 'data'));
+  }
 
   // 优先返回真正包含 persona.json 的目录；都不存在时回退到显式配置或本地默认路径。
-  return candidates.find(hasData) ?? explicit ?? path.resolve(process.cwd(), '../data');
+  const picked =
+    candidates.find((d) => hasData(d)) ?? explicit ?? path.resolve(cwd, '../data');
+  return { dataDir: picked, cwd, here, candidates };
 }
 
+const resolved = resolveDataDir();
+
 /** 所有可调参数集中在这里，答辩时老师问阈值可以直接指这个文件。 */
-export const DATA_DIR = resolveDataDir();
+export const DATA_DIR = resolved.dataDir;
+
+/** 仅用于线上健康检查定位数据目录（不含任何密钥）。 */
+export const DATA_RESOLVE_DEBUG = {
+  cwd: resolved.cwd,
+  here: resolved.here,
+  dataDir: resolved.dataDir,
+  hit: hasData(resolved.dataDir),
+  candidates: resolved.candidates.slice(0, 24),
+};
 
 export const PORT = Number(process.env.PORT || 3000);
 

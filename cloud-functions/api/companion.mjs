@@ -24224,22 +24224,40 @@ function hasData(dir) {
     return false;
   }
 }
-function resolveDataDir() {
-  const explicit = process.env.DATA_DIR ? path.resolve(process.cwd(), process.env.DATA_DIR) : null;
-  const here = typeof __dirname !== "undefined" ? __dirname : process.cwd();
-  const candidates = [
-    explicit,
-    path.resolve(process.cwd(), "data"),
-    path.resolve(process.cwd(), "../data"),
-    path.resolve(here, "data"),
-    path.resolve(here, "../data"),
-    path.resolve(here, "../../data"),
-    path.resolve(here, "../../../data"),
-    path.resolve(here, "../../../../data")
-  ].filter((d) => Boolean(d));
-  return candidates.find(hasData) ?? explicit ?? path.resolve(process.cwd(), "../data");
+function up(base, levels) {
+  let p = base;
+  for (let i = 0; i < levels; i += 1) p = path.resolve(p, "..");
+  return p;
 }
-var DATA_DIR = resolveDataDir();
+function resolveDataDir() {
+  const cwd = process.cwd();
+  const here = typeof __dirname !== "undefined" ? __dirname : cwd;
+  const explicit = process.env.DATA_DIR ? path.resolve(cwd, process.env.DATA_DIR) : null;
+  const candidates = [];
+  const push = (d) => {
+    if (d && !candidates.includes(d)) candidates.push(d);
+  };
+  push(explicit);
+  for (let n = 0; n <= 5; n += 1) {
+    const c = up(cwd, n);
+    const h = up(here, n);
+    push(path.join(c, "data"));
+    push(path.join(c, "included_files", "data"));
+    push(path.join(h, "data"));
+    push(path.join(h, "included_files", "data"));
+  }
+  const picked = candidates.find((d) => hasData(d)) ?? explicit ?? path.resolve(cwd, "../data");
+  return { dataDir: picked, cwd, here, candidates };
+}
+var resolved = resolveDataDir();
+var DATA_DIR = resolved.dataDir;
+var DATA_RESOLVE_DEBUG = {
+  cwd: resolved.cwd,
+  here: resolved.here,
+  dataDir: resolved.dataDir,
+  hit: hasData(resolved.dataDir),
+  candidates: resolved.candidates.slice(0, 24)
+};
 var PORT = Number(process.env.PORT || 3e3);
 var API_KEY = process.env.SILICONFLOW_API_KEY || "";
 var EMBED_URL = "https://api.siliconflow.cn/v1/embeddings";
@@ -24866,9 +24884,21 @@ app.use((req, _res, next) => {
 });
 var webDir = path4.resolve(process.cwd(), "../web");
 app.use(import_express.default.static(webDir));
+var FALLBACK_PERSONA = {
+  botName: "\u5FC3\u6674\u966A\u4F34",
+  welcome: "\u4F60\u597D\uFF0C\u6211\u662F\u5FC3\u6674\u966A\u4F34\u3002"
+};
 function loadPersona() {
-  const file = path4.join(DATA_DIR, "persona.json");
-  return JSON.parse(fs4.readFileSync(file, "utf8"));
+  try {
+    const file = path4.join(DATA_DIR, "persona.json");
+    return JSON.parse(fs4.readFileSync(file, "utf8"));
+  } catch (err) {
+    console.error(
+      "[persona] \u52A0\u8F7D\u5931\u8D25\uFF0C\u4F7F\u7528\u5185\u7F6E\u9ED8\u8BA4\u4EBA\u8BBE\uFF1A",
+      err instanceof Error ? err.message : String(err)
+    );
+    return FALLBACK_PERSONA;
+  }
 }
 var persona = loadPersona();
 var store = new MemoryStore();
@@ -24885,7 +24915,16 @@ function loadKnowledge() {
     console.warn("[knowledge] \u672A\u627E\u5230 data/vectors.json\uFF0C\u8BF7\u5148\u8FD0\u884C npm run rag:embed");
   }
 }
-loadKnowledge();
+try {
+  loadKnowledge();
+} catch (err) {
+  console.error(
+    "[knowledge] \u521D\u59CB\u5316\u5931\u8D25\uFF0C\u964D\u7EA7\u4E3A\u7A7A\u77E5\u8BC6\u5E93\uFF1A",
+    err instanceof Error ? err.message : String(err)
+  );
+  chunks = [];
+  vectorStore = null;
+}
 var deps = {
   store,
   persona,
@@ -24898,6 +24937,10 @@ app.get("/api/health", (_req, res) => {
     bot: persona.botName,
     chunks: chunks.length,
     vectors: vectorStore?.count ?? 0,
+    dataHit: DATA_RESOLVE_DEBUG.hit,
+    dataDir: DATA_DIR,
+    cwd: DATA_RESOLVE_DEBUG.cwd,
+    rawDirExists: fs4.existsSync(path4.join(DATA_DIR, "raw")),
     time: (/* @__PURE__ */ new Date()).toISOString()
   });
 });

@@ -3,7 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
-import { DATA_DIR, PORT } from './config';
+import { DATA_DIR, DATA_RESOLVE_DEBUG, PORT } from './config';
 import { MemoryStore } from './memory/store';
 import { buildChunks } from './rag/chunk';
 import type { VectorStore } from './rag/search';
@@ -26,9 +26,23 @@ app.use((req, _res, next) => {
 const webDir = path.resolve(process.cwd(), '../web');
 app.use(express.static(webDir));
 
+const FALLBACK_PERSONA = {
+  botName: '心晴陪伴',
+  welcome: '你好，我是心晴陪伴。',
+} as unknown as Persona;
+
 function loadPersona(): Persona {
-  const file = path.join(DATA_DIR, 'persona.json');
-  return JSON.parse(fs.readFileSync(file, 'utf8')) as Persona;
+  try {
+    const file = path.join(DATA_DIR, 'persona.json');
+    return JSON.parse(fs.readFileSync(file, 'utf8')) as Persona;
+  } catch (err) {
+    // Serverless 数据目录异常时也不能让整个函数冷启动崩溃（否则全路由 502）。
+    console.error(
+      '[persona] 加载失败，使用内置默认人设：',
+      err instanceof Error ? err.message : String(err),
+    );
+    return FALLBACK_PERSONA;
+  }
 }
 
 const persona = loadPersona();
@@ -49,7 +63,16 @@ function loadKnowledge(): void {
   }
 }
 
-loadKnowledge();
+try {
+  loadKnowledge();
+} catch (err) {
+  console.error(
+    '[knowledge] 初始化失败，降级为空知识库：',
+    err instanceof Error ? err.message : String(err),
+  );
+  chunks = [];
+  vectorStore = null;
+}
 
 const deps: ChatDeps = {
   store,
@@ -64,6 +87,10 @@ app.get('/api/health', (_req, res) => {
     bot: persona.botName,
     chunks: chunks.length,
     vectors: vectorStore?.count ?? 0,
+    dataHit: DATA_RESOLVE_DEBUG.hit,
+    dataDir: DATA_DIR,
+    cwd: DATA_RESOLVE_DEBUG.cwd,
+    rawDirExists: fs.existsSync(path.join(DATA_DIR, 'raw')),
     time: new Date().toISOString(),
   });
 });
