@@ -1,6 +1,6 @@
 {
   "outputDirectory": "web",
-  "installCommand": "echo skip-root-install",
+  "installCommand": "npm install --no-audit --no-fund",
   "buildCommand": "echo skip-root-build",
   "nodeVersion": "20.18.0",
   "cloudFunctions": {

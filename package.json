@@ -1,0 +1,9 @@
+{
+  "name": "companion-edgeone-build",
+  "version": "1.0.0",
+  "private": true,
+  "description": "EdgeOne Makers 函数构建期依赖。心晴陪伴的业务依赖已内联在 cloud-functions/api/companion.mjs；此处仅提供函数入口薄壳静态 import 的 express，供平台构建器解析打包。",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}
