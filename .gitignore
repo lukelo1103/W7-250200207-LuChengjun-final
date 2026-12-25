@@ -6,3 +6,6 @@ server/.env
 logs/
 .DS_Store
 data/mem-eval.json
+
+# EdgeOne Makers 本地构建产物
+.edgeone/

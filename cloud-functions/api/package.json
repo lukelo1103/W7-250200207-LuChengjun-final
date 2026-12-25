@@ -3,5 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "心晴陪伴 EdgeOne Cloud Function（ESM 自包含 bundle，无需安装依赖）"
+  "description": "心晴陪伴 EdgeOne Cloud Function（业务逻辑内联于 companion.mjs，仅外层壳依赖 express）",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
 }

@@ -130,7 +130,9 @@ export default app;
 
 // 仅在被 Node 直接作为入口运行（本地 tsx / node dist、PM2）时监听端口。
 // EdgeOne Cloud Functions 以 ESM import 方式加载默认导出，此处不能引用 require.main/module。
+// __EO_BUNDLE__ 由打包 banner 在文件最前面注入，确保函数形态下绝不 listen。
 function isDirectEntry(): boolean {
+  if ((globalThis as { __EO_BUNDLE__?: boolean }).__EO_BUNDLE__ === true) return false;
   const invoked = process.argv[1];
   if (!invoked) return false;
   return /^index\.(ts|js|cjs|mjs)$/.test(path.basename(invoked));
