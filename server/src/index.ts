@@ -14,6 +14,15 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: '1mb' }));
 
+// EdgeOne Cloud Functions 以 /api 作为函数挂载前缀，部分运行时会剥离该前缀。
+// 若进入 Express 的路径缺少 /api（如 /chat/stream），统一补回，保证两种转发行为都能命中路由。
+app.use((req, _res, next) => {
+  if (/^\/(health|chat(?:\/stream)?|admin\/reload)(?:\?|$)/.test(req.url)) {
+    req.url = `/api${req.url}`;
+  }
+  next();
+});
+
 const webDir = path.resolve(process.cwd(), '../web');
 app.use(express.static(webDir));
 
@@ -116,6 +125,12 @@ app.post('/api/admin/reload', (_req, res) => {
   res.json({ ok: true, chunks: chunks.length, vectors: vectorStore?.count ?? 0 });
 });
 
-app.listen(PORT, () => {
-  console.log(`[server] ${persona.botName} 运行在 http://localhost:${PORT}`);
-});
+export { app };
+export default app;
+
+// 本地 / PM2 直接运行时启动 HTTP 服务；Serverless 函数入口只导入 app，不监听端口。
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`[server] ${persona.botName} 运行在 http://localhost:${PORT}`);
+  });
+}

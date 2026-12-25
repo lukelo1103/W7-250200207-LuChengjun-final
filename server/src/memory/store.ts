@@ -43,8 +43,16 @@ export class MemoryStore {
   }
 
   save(): void {
-    fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    fs.writeFileSync(this.file, JSON.stringify(this.db, null, 2), 'utf8');
+    try {
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      fs.writeFileSync(this.file, JSON.stringify(this.db, null, 2), 'utf8');
+    } catch (err) {
+      // Serverless / 只读文件系统：当前实例内存中的记忆仍可服务，仅无法跨实例或冷启动持久化。
+      console.warn(
+        '[memory] 写入 memory.json 失败，已降级为实例内存：',
+        err instanceof Error ? err.message : String(err),
+      );
+    }
   }
 
   list(userId: string): MemoryItem[] {

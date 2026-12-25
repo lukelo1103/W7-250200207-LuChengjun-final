@@ -1,9 +1,43 @@
+import fs from 'node:fs';
 import path from 'node:path';
 
+function hasData(dir: string): boolean {
+  try {
+    return fs.existsSync(path.join(dir, 'persona.json'));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 数据目录解析：
+ * - 显式 DATA_DIR 优先；
+ * - 本地 / PM2：默认 <server>/../data；
+ * - EdgeOne Cloud Functions：data/** 经 includeFiles 复制进函数产物，
+ *   不同构建器版本的相对层级可能不同，因此在常见位置探测含 persona.json 的目录。
+ */
+function resolveDataDir(): string {
+  const explicit = process.env.DATA_DIR
+    ? path.resolve(process.cwd(), process.env.DATA_DIR)
+    : null;
+  const here = typeof __dirname !== 'undefined' ? __dirname : process.cwd();
+  const candidates = [
+    explicit,
+    path.resolve(process.cwd(), 'data'),
+    path.resolve(process.cwd(), '../data'),
+    path.resolve(here, 'data'),
+    path.resolve(here, '../data'),
+    path.resolve(here, '../../data'),
+    path.resolve(here, '../../../data'),
+    path.resolve(here, '../../../../data'),
+  ].filter((d): d is string => Boolean(d));
+
+  // 优先返回真正包含 persona.json 的目录；都不存在时回退到显式配置或本地默认路径。
+  return candidates.find(hasData) ?? explicit ?? path.resolve(process.cwd(), '../data');
+}
+
 /** 所有可调参数集中在这里，答辩时老师问阈值可以直接指这个文件。 */
-export const DATA_DIR = process.env.DATA_DIR
-  ? path.resolve(process.cwd(), process.env.DATA_DIR)
-  : path.resolve(process.cwd(), '../data');
+export const DATA_DIR = resolveDataDir();
 
 export const PORT = Number(process.env.PORT || 3000);
 
