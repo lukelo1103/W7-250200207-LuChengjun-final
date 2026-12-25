@@ -1,0 +1,26 @@
+{
+  "name": "companion-bot-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "知识库型陪伴机器人：RAG + 幻觉控制 + 长期记忆 + 安全红线 + SSE",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/src/index.js",
+    "rag:chunk": "tsx src/rag/chunk-cli.ts",
+    "rag:embed": "tsx src/rag/embed-cli.ts",
+    "eval:memory": "tsx scripts/mem-eval.ts"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

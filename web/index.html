@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>心晴陪伴 · 情绪支持与心理科普</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root {
+      --primary: #2f6fed;
+      --primary-soft: #eaf1ff;
+      --bg: #f5f7fb;
+      --bubble-user: #2f6fed;
+      --bubble-bot: #ffffff;
+      --text: #1f2733;
+      --muted: #8a94a6;
+      --border: #e6eaf2;
+      --danger: #d64545;
+      --ok: #2fa36b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    #app { max-width: 760px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; }
+
+    header {
+      padding: 14px 18px;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(135deg, #5b8def, #2f6fed);
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 20px; flex-shrink: 0;
+    }
+    .title { font-size: 16px; font-weight: 700; }
+    .status { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); display: inline-block; }
+
+    .memory-switch { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+    .memory-switch input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+    main { flex: 1; overflow-y: auto; padding: 18px 14px; display: flex; flex-direction: column; gap: 14px; }
+    .msg { display: flex; gap: 8px; max-width: 88%; }
+    .msg.user { align-self: flex-end; flex-direction: row-reverse; }
+    .msg .face {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+    .msg.bot .face { background: var(--primary-soft); }
+    .msg.user .face { background: #dce7ff; }
+    .bubble {
+      padding: 10px 13px; border-radius: 14px; font-size: 15px; line-height: 1.65;
+      white-space: pre-wrap; word-break: break-word;
+      box-shadow: 0 1px 2px rgba(31,39,51,.05);
+    }
+    .msg.bot .bubble { background: var(--bubble-bot); border: 1px solid var(--border); border-top-left-radius: 4px; }
+    .msg.user .bubble { background: var(--bubble-user); color: #fff; border-top-right-radius: 4px; }
+    .bubble.safety { border-color: #f3c2c2; background: #fff5f5; }
+    .bubble.refuse { color: #5a6474; }
+    .cursor { display: inline-block; width: 7px; height: 15px; background: var(--primary); margin-left: 2px; animation: blink 1s steps(1) infinite; vertical-align: -2px; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    .sources { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 11px; color: var(--primary); background: var(--primary-soft);
+      border-radius: 999px; padding: 3px 9px; display: inline-flex; gap: 4px; align-items: center;
+    }
+    .chip .score { color: var(--muted); }
+    .tag { font-size: 11px; padding: 2px 8px; border-radius: 999px; margin-bottom: 6px; display: inline-block; }
+    .tag.refuse { background: #eef0f4; color: #6b7484; }
+    .tag.safety { background: #fde8e8; color: var(--danger); }
+    .tag.memory { background: #e7f7ef; color: var(--ok); }
+
+    footer { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--border); }
+    .quick { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; scrollbar-width: none; }
+    .quick::-webkit-scrollbar { display: none; }
+    .quick button {
+      flex-shrink: 0; border: 1px solid var(--border); background: #fafbfe; color: #44506a;
+      font-size: 12.5px; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+    }
+    .quick button:active { background: var(--primary-soft); }
+    .input-row { display: flex; gap: 8px; align-items: flex-end; }
+    textarea {
+      flex: 1; resize: none; border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; font-size: 15px; line-height: 1.4; max-height: 96px; outline: none;
+      font-family: inherit; background: #fafbfe;
+    }
+    textarea:focus { border-color: var(--primary); background: #fff; }
+    .send {
+      border: none; background: var(--primary); color: #fff; border-radius: 12px;
+      width: 44px; height: 40px; font-size: 18px; cursor: pointer; flex-shrink: 0;
+    }
+    .send:disabled { background: #b6c6e8; cursor: not-allowed; }
+    .hint { text-align: center; font-size: 11px; color: var(--muted); padding-top: 6px; }
+
+    @media (max-width: 520px) {
+      .msg { max-width: 94%; }
+      .bubble { font-size: 14.5px; }
+      header { padding: 12px 14px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="avatar">🌤️</div>
+      <div>
+        <div class="title">{{ botName }}</div>
+        <div class="status"><span class="dot"></span>{{ online ? '在线 · 倾听与心理科普' : '连接中…' }}</div>
+      </div>
+    </div>
+    <label class="memory-switch">
+      <input type="checkbox" v-model="memoryEnabled" />
+      记忆
+    </label>
+  </header>
+
+  <main ref="listEl">
+    <div v-for="(m, i) in messages" :key="i" class="msg" :class="m.role">
+      <div class="face">{{ m.role === 'user' ? '🧑' : '🌤️' }}</div>
+      <div>
+        <span v-if="m.tag === 'SAFETY'" class="tag safety">安全提示</span>
+        <span v-else-if="m.tag === 'REFUSE'" class="tag refuse">超出知识库</span>
+        <span v-if="m.memoryUsed" class="tag memory">已引用对你的记忆</span>
+        <div class="bubble" :class="{ safety: m.tag === 'SAFETY', refuse: m.tag === 'REFUSE' }">
+          {{ m.text }}<span v-if="m.streaming" class="cursor"></span>
+        </div>
+        <div v-if="m.sources && m.sources.length" class="sources">
+          <span v-for="s in m.sources" :key="s.id" class="chip">
+            📄 {{ s.title }}<span class="score">{{ s.score }}</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="quick">
+      <button v-for="q in quickQuestions" :key="q" @click="send(q)" :disabled="loading">{{ q }}</button>
+    </div>
+    <div class="input-row">
+      <textarea
+        v-model="draft"
+        rows="1"
+        placeholder="输入你的问题，Enter 发送，Shift+Enter 换行"
+        @keydown.enter.exact.prevent="send()"
+        :disabled="loading"
+      ></textarea>
+      <button class="send" @click="send()" :disabled="loading || !draft.trim()">➤</button>
+    </div>
+    <div class="hint">本应用提供情绪支持与科普，不能替代诊断或治疗；有即时危险请联系信任的人、学校心理老师，或拨打 12356 / 120 / 110</div>
+  </footer>
+</div>
+
+<script>
+  const { createApp, ref, nextTick, onMounted } = Vue;
+
+  createApp({
+    setup() {
+      const botName = ref('心晴陪伴');
+      const online = ref(false);
+      const memoryEnabled = ref(true);
+      const draft = ref('');
+      const loading = ref(false);
+      const listEl = ref(null);
+      const messages = ref([
+        {
+          role: 'bot',
+          text: '你好，我是心晴陪伴。压力大、睡不着、想聊聊人际关系，或者想知道怎么陪伴低落的朋友，都可以跟我说。我会记住你的称呼和最近的状态；但我不能替代医生诊断或心理咨询，如果你有伤害自己的念头，请立刻联系身边信任的人或拨打求助电话。',
+        },
+      ]);
+      const quickQuestions = ref([
+        '考试前特别紧张怎么放松？',
+        '最近总是失眠怎么办？',
+        '怎么陪伴情绪低落的朋友？',
+        '我叫林屿',
+      ]);
+
+      let userId = localStorage.getItem('companion_user_id');
+      if (!userId) {
+        userId = 'u_' + Math.random().toString(36).slice(2, 10);
+        localStorage.setItem('companion_user_id', userId);
+      }
+
+      const scrollBottom = async () => {
+        await nextTick();
+        const el = listEl.value;
+        if (el) el.scrollTop = el.scrollHeight;
+      };
+
+      onMounted(async () => {
+        try {
+          const res = await fetch('/api/health');
+          const data = await res.json();
+          online.value = !!data.ok;
+          if (data.bot) botName.value = data.bot;
+        } catch {
+          online.value = false;
+        }
+      });
+
+      async function send(preset) {
+        const text = (preset ?? draft.value).trim();
+        if (!text || loading.value) return;
+        draft.value = '';
+        messages.value.push({ role: 'user', text });
+        const botMsg = { role: 'bot', text: '', streaming: true, sources: [], tag: null, memoryUsed: false };
+        messages.value.push(botMsg);
+        loading.value = true;
+        scrollBottom();
+
+        try {
+          const res = await fetch('/api/chat/stream', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId, message: text, memoryEnabled: memoryEnabled.value }),
+          });
+
+          if (!res.ok || !res.body) throw new Error('服务异常 ' + res.status);
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            let idx = buffer.indexOf('\n\n');
+            while (idx >= 0) {
+              const rawEvent = buffer.slice(0, idx);
+              buffer = buffer.slice(idx + 2);
+              idx = buffer.indexOf('\n\n');
+
+              const line = rawEvent.split('\n').find((l) => l.startsWith('data:'));
+              if (!line) continue;
+              const payload = JSON.parse(line.slice(5).trim());
+
+              if (payload.type === 'meta') {
+                botMsg.tag = payload.verdict === 'SAFETY' ? 'SAFETY'
+                  : payload.verdict === 'REFUSE' ? 'REFUSE' : null;
+                botMsg.sources = payload.sources || [];
+                botMsg.memoryUsed = payload.memoryUsed;
+              } else if (payload.type === 'delta') {
+                botMsg.text += payload.text;
+                scrollBottom();
+              } else if (payload.type === 'error') {
+                botMsg.text = '出错了：' + payload.message;
+              }
+            }
+          }
+        } catch (err) {
+          botMsg.text = '网络或服务异常，请稍后再试。（' + err.message + '）';
+        } finally {
+          botMsg.streaming = false;
+          loading.value = false;
+          scrollBottom();
+        }
+      }
+
+      return { botName, online, memoryEnabled, draft, loading, messages, quickQuestions, listEl, send };
+    },
+  }).mount('#app');
+</script>
+</body>
+</html>
