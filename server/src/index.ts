@@ -128,8 +128,15 @@ app.post('/api/admin/reload', (_req, res) => {
 export { app };
 export default app;
 
-// 本地 / PM2 直接运行时启动 HTTP 服务；Serverless 函数入口只导入 app，不监听端口。
-if (require.main === module) {
+// 仅在被 Node 直接作为入口运行（本地 tsx / node dist、PM2）时监听端口。
+// EdgeOne Cloud Functions 以 ESM import 方式加载默认导出，此处不能引用 require.main/module。
+function isDirectEntry(): boolean {
+  const invoked = process.argv[1];
+  if (!invoked) return false;
+  return /^index\.(ts|js|cjs|mjs)$/.test(path.basename(invoked));
+}
+
+if (isDirectEntry()) {
   app.listen(PORT, () => {
     console.log(`[server] ${persona.botName} 运行在 http://localhost:${PORT}`);
   });

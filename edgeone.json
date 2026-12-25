@@ -1,5 +1,7 @@
 {
   "outputDirectory": "web",
+  "installCommand": "echo skip-root-install",
+  "buildCommand": "echo skip-root-build",
   "nodeVersion": "20.18.0",
   "cloudFunctions": {
     "nodejs": {

@@ -2,6 +2,6 @@
   "name": "companion-api",
   "version": "1.0.0",
   "private": true,
-  "type": "commonjs",
-  "description": "心晴陪伴 EdgeOne Cloud Function（自包含 bundle，无需额外依赖安装）"
+  "type": "module",
+  "description": "心晴陪伴 EdgeOne Cloud Function（ESM 自包含 bundle，无需安装依赖）"
 }
