@@ -12,10 +12,6 @@ var __commonJS = (cb, mod) => function __require() {
     throw mod = 0, e;
   }
 };
-var __export = (target, all) => {
-  for (var name in all)
-    __defProp(target, name, { get: all[name], enumerable: true });
-};
 var __copyProps = (to, from, except, desc) => {
   if (from && typeof from === "object" || typeof from === "function") {
     for (let key of __getOwnPropNames(from))
@@ -32,7 +28,6 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
   mod
 ));
-var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // node_modules/dotenv/package.json
 var require_package = __commonJS({
@@ -24196,14 +24191,6 @@ var require_express2 = __commonJS({
   }
 });
 
-// src/index.ts
-var index_exports = {};
-__export(index_exports, {
-  app: () => app,
-  default: () => index_default
-});
-module.exports = __toCommonJS(index_exports);
-
 // node_modules/dotenv/config.js
 (function() {
   require_main().config(
@@ -24963,10 +24950,11 @@ if (require.main === module) {
     console.log(`[server] ${persona.botName} \u8FD0\u884C\u5728 http://localhost:${PORT}`);
   });
 }
-// Annotate the CommonJS export names for ESM import in node:
-0 && (module.exports = {
-  app
-});
+
+// src/edge-entry.ts
+var exported = index_default;
+module.exports = exported;
+exported.default = index_default;
 /*! Bundled license information:
 
 object-assign/index.js:
